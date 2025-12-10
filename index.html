@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wizualizacja Levenshteina (WordMinDistance)</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f4f7f6;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        color: #333;
+      }
+
+      h1 {
+        margin-bottom: 20px;
+      }
+
+      .controls {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        display: flex;
+        gap: 20px;
+        margin-bottom: 30px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .input-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      label {
+        font-weight: bold;
+        font-size: 12px;
+        margin-bottom: 5px;
+        color: #666;
+        text-transform: uppercase;
+      }
+
+      input {
+        padding: 10px;
+        font-size: 18px;
+        border: 2px solid #ddd;
+        border-radius: 6px;
+        width: 200px;
+        text-align: center;
+        transition: border-color 0.3s;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: #3498db;
+      }
+
+      .result-box {
+        font-size: 24px;
+        font-weight: bold;
+        color: #2c3e50;
+      }
+
+      .result-number {
+        color: #e74c3c;
+        font-size: 32px;
+      }
+
+      /* Stylizacja Macierzy */
+      .matrix-container {
+        overflow-x: auto;
+        max-width: 100%;
+        padding: 10px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      }
+
+      table {
+        border-collapse: collapse;
+        margin: 0 auto;
+      }
+
+      th,
+      td {
+        width: 40px;
+        height: 40px;
+        text-align: center;
+        border: 1px solid #eee;
+        position: relative;
+      }
+
+      /* Nagłówki (litery) */
+      th {
+        background-color: #34495e;
+        color: white;
+        font-weight: bold;
+      }
+
+      .header-col {
+        background-color: #34495e;
+        color: white;
+        font-weight: bold;
+      }
+
+      /* Zwykłe komórki */
+      td {
+        font-size: 16px;
+        color: #7f8c8d;
+      }
+
+      /* Ścieżka optymalna */
+      td.path {
+        background-color: #d5f5e3; /* Jasny zielony */
+        color: #27ae60;
+        font-weight: bold;
+        border: 2px solid #2ecc71;
+      }
+
+      /* Ostatnia komórka (wynik) */
+      td.final {
+        background-color: #e74c3c;
+        color: white;
+        border: 2px solid #c0392b;
+      }
+
+      /* Pusta komórka (0,0) */
+      .empty-cell {
+        background-color: #2c3e50;
+      }
+
+      .legend {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #777;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kalkulator Odległości Edycyjnej</h1>
+
+    <div class="controls">
+      <div class="input-group">
+        <label>Pierwsze słowo (Pionowo)</label>
+        <input type="text" id="word1" value="dom" placeholder="np. dom" />
+      </div>
+      <div class="input-group">
+        <label>Drugie słowo (Poziomo)</label>
+        <input type="text" id="word2" value="koty" placeholder="np. koty" />
+      </div>
+      <div class="result-box">
+        Wynik: <span id="resultValue" class="result-number">3</span>
+      </div>
+    </div>
+
+    <div class="matrix-container" id="matrixContainer"></div>
+
+    <div class="legend">
+      Zielona ścieżka pokazuje optymalny ciąg decyzji algorytmu.
+    </div>
+
+    <script>
+      const input1 = document.getElementById("word1");
+      const input2 = document.getElementById("word2");
+      const resultVal = document.getElementById("resultValue");
+      const matrixContainer = document.getElementById("matrixContainer");
+
+      // Nasłuchiwanie zmian
+      input1.addEventListener("input", calculate);
+      input2.addEventListener("input", calculate);
+
+      // Uruchomienie na start
+      calculate();
+
+      function calculate() {
+        const s1 = input1.value;
+        const s2 = input2.value;
+        const n = s1.length;
+        const m = s2.length;
+
+        // 1. Inicjalizacja tablicy DP
+        let dp = Array(n + 1)
+          .fill()
+          .map(() => Array(m + 1).fill(0));
+
+        // Wypełnianie brzegów
+        for (let i = 0; i <= n; i++) dp[i][0] = i;
+        for (let j = 0; j <= m; j++) dp[0][j] = j;
+
+        // 2. Obliczenia
+        for (let i = 1; i <= n; i++) {
+          for (let j = 1; j <= m; j++) {
+            const char1 = s1[i - 1];
+            const char2 = s2[j - 1];
+
+            if (char1 === char2) {
+              dp[i][j] = dp[i - 1][j - 1];
+            } else {
+              dp[i][j] =
+                1 +
+                Math.min(
+                  dp[i - 1][j], // usunięcie
+                  dp[i][j - 1], // wstawienie
+                  dp[i - 1][j - 1] // zamiana
+                );
+            }
+          }
+        }
+
+        // Wynik końcowy
+        const result = dp[n][m];
+        resultVal.innerText = result;
+
+        // 3. Backtracking (Odtwarzanie ścieżki do podświetlenia)
+        // Tworzymy zestaw (Set) kluczy "i,j" które są na ścieżce
+        let pathSet = new Set();
+        let i = n;
+        let j = m;
+        pathSet.add(`${i},${j}`);
+
+        while (i > 0 || j > 0) {
+          // Jeśli jesteśmy w 1. wierszu, możemy iść tylko w lewo
+          if (i === 0) {
+            j--;
+          }
+          // Jeśli jesteśmy w 1. kolumnie, możemy iść tylko w górę
+          else if (j === 0) {
+            i--;
+          } else {
+            // Sprawdzamy skąd przyszliśmy (szukamy min lub diag jeśli równe)
+            const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+            const valCurrent = dp[i][j];
+            const valDiag = dp[i - 1][j - 1];
+            const valUp = dp[i - 1][j];
+            const valLeft = dp[i][j - 1];
+
+            // Priorytetyzujemy ukos (zamiana/brak zmian) jeśli pasuje matematycznie
+            if (valCurrent === valDiag + cost) {
+              i--;
+              j--;
+            } else if (valCurrent === valUp + 1) {
+              i--; // Góra
+            } else {
+              j--; // Lewo
+            }
+          }
+          pathSet.add(`${i},${j}`);
+        }
+
+        // 4. Rysowanie tabeli HTML
+        drawTable(s1, s2, dp, pathSet);
+      }
+
+      function drawTable(s1, s2, dp, pathSet) {
+        let html = "<table>";
+
+        // --- Nagłówek (Drugie słowo) ---
+        html += "<tr>";
+        html += '<th class="empty-cell">Start</th>'; // Róg pusto/start
+        html += '<th>""</th>'; // Pusty znak
+        for (let char of s2) {
+          html += `<th>${char}</th>`;
+        }
+        html += "</tr>";
+
+        // --- Wiersze ---
+        for (let i = 0; i <= s1.length; i++) {
+          html += "<tr>";
+
+          // Nagłówek wiersza (Pierwsze słowo)
+          let rowLabel = i === 0 ? '""' : s1[i - 1];
+          html += `<td class="header-col">${rowLabel}</td>`;
+
+          // Komórki z danymi
+          for (let j = 0; j <= s2.length; j++) {
+            const isPath = pathSet.has(`${i},${j}`);
+            const isFinal = i === s1.length && j === s2.length;
+
+            let className = "";
+            if (isFinal) className = "final";
+            else if (isPath) className = "path";
+
+            html += `<td class="${className}">${dp[i][j]}</td>`;
+          }
+          html += "</tr>";
+        }
+
+        html += "</table>";
+        matrixContainer.innerHTML = html;
+      }
+    </script>
+  </body>
+</html>
